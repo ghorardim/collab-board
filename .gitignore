@@ -9,3 +9,4 @@ server/.agents/skills/
 server/.claude/
 server/.cursor/
 server/.devin/
+server/src/generated/prisma/
