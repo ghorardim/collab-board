@@ -1,10 +1,13 @@
+import { Routes, Route } from "react-router-dom";
+import BoardList from "./pages/BoardList";
+import BoardPage from "./pages/BoardPage";
+
 function App() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <h1 className="text-3xl font-bold text-slate-800">
-        Collaborative Drawing Board
-      </h1>
-    </div>
+    <Routes>
+      <Route path="/" element={<BoardList />} />
+      <Route path="/board/:id" element={<BoardPage />} />
+    </Routes>
   );
 }
 
