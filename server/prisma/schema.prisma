@@ -1,0 +1,24 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Board {
+  id        String    @id @default(cuid())
+  name      String
+  createdAt DateTime  @default(now())
+  elements  Element[]
+}
+
+model Element {
+  id        String   @id @default(cuid())
+  boardId   String
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  type      String
+  data      Json
+  createdBy String
+  createdAt DateTime @default(now())
+}
