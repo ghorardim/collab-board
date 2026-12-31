@@ -23,12 +23,23 @@ router.post("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   const board = await prisma.board.findUnique({
     where: { id: req.params.id },
-    include: { elements: { orderBy: { createdAt: "asc" } } },
   });
   if (!board) {
     return res.status(404).json({ error: "Board not found" });
   }
-  res.json(board);
+
+  const rows = await prisma.element.findMany({
+    where: { boardId: board.id },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const elements = rows.map((r) => ({
+    id: r.id,
+    type: r.type,
+    ...(r.data as Record<string, unknown>),
+  }));
+
+  res.json({ ...board, elements });
 });
 
 export default router;

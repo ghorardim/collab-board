@@ -1,28 +1,43 @@
 import type { Server, Socket } from "socket.io";
-
-type Point = { x: number; y: number };
-
-const boardElements = new Map<string, unknown[]>();
+import { listElements, addElement } from "./db/elements";
 
 export function registerSocketHandlers(io: Server) {
   io.on("connection", (socket: Socket) => {
-    socket.on("join-board", ({ boardId, nickname }) => {
+    socket.on("join-board", async ({ boardId, nickname }) => {
       socket.join(boardId);
       socket.data.nickname = nickname;
       socket.data.boardId = boardId;
 
-      const existing = boardElements.get(boardId) ?? [];
-      socket.emit("board-state", existing);
+      try {
+        const existing = await listElements(boardId);
+        socket.emit("board-state", existing);
+      } catch (err) {
+        console.error("Failed to load board state:", err);
+        socket.emit("board-state", []);
+      }
 
       io.to(boardId).emit("user-joined", { nickname });
     });
 
-    socket.on("element-added", ({ boardId, element }) => {
-      const list = boardElements.get(boardId) ?? [];
-      list.push(element);
-      boardElements.set(boardId, list);
+    socket.on("element-added", async ({ boardId, element }) => {
+      try {
+        await addElement(boardId, {
+          id: element.id,
+          type: element.type,
+          data: {
+            x: element.x,
+            y: element.y,
+            width: element.width,
+            height: element.height,
+            color: element.color,
+          },
+          createdBy: socket.data.nickname ?? "unknown",
+        });
 
-      socket.to(boardId).emit("element-added", element);
+        socket.to(boardId).emit("element-added", element);
+      } catch (err) {
+        console.error("Failed to save element:", err);
+      }
     });
 
     socket.on("disconnect", () => {
