@@ -1,5 +1,5 @@
 import { prisma } from "../db";
-import type { Prisma } from "./generated/prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 
 type ElementInput = {
   id: string;
