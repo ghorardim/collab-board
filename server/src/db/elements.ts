@@ -1,9 +1,10 @@
 import { prisma } from "../db";
+import type { Prisma } from "./generated/prisma/client";
 
 type ElementInput = {
   id: string;
   type: string;
-  data: Record<string, unknown>;
+  data: Prisma.InputJsonValue;
   createdBy: string;
 };
 

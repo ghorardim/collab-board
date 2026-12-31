@@ -1,5 +1,6 @@
 import type { Server, Socket } from "socket.io";
 import { listElements, addElement } from "./db/elements";
+import type { Prisma } from "./generated/prisma/client";
 
 export function registerSocketHandlers(io: Server) {
   io.on("connection", (socket: Socket) => {
@@ -22,16 +23,16 @@ export function registerSocketHandlers(io: Server) {
     socket.on("element-added", async ({ boardId, element }) => {
       try {
         await addElement(boardId, {
-          id: element.id,
-          type: element.type,
-          data: {
-            x: element.x,
-            y: element.y,
-            width: element.width,
-            height: element.height,
-            color: element.color,
-          },
-          createdBy: socket.data.nickname ?? "unknown",
+            id: element.id,
+            type: element.type,
+            data: {
+                x: element.x,
+                y: element.y,
+                width: element.width,
+                height: element.height,
+                color: element.color,
+            } as Prisma.InputJsonValue,
+            createdBy: socket.data.nickname ?? "unknown",
         });
 
         socket.to(boardId).emit("element-added", element);
