@@ -1,7 +1,10 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { createServer } from "http";
+import { Server } from "socket.io";
 import boardsRouter from "./routes/boards";
+import { registerSocketHandlers } from "./socket";
 
 dotenv.config();
 
@@ -15,7 +18,18 @@ app.get("/health", (_req, res) => {
 
 app.use("/boards", boardsRouter);
 
+const httpServer = createServer(app);
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: true,
+    credentials: true,
+  },
+});
+
+registerSocketHandlers(io);
+
 const PORT = Number(process.env.PORT) || 4000;
-app.listen(PORT, () => {
+httpServer.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });

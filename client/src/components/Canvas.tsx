@@ -2,32 +2,48 @@ import { useEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect } from "react-konva";
 import type Konva from "konva";
 import type { Element } from "../types";
+import { socket } from "../socket";
 
-export default function Canvas() {
+type Props = { boardId: string };
+
+export default function Canvas({ boardId }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [elements, setElements] = useState<Element[]>([]);
   const [drawing, setDrawing] = useState<Element | null>(null);
 
-  // কনটেইনারের আকার ট্র্যাক করা (resize-এ ঠিক থাকতে)
+  // resize ট্র্যাক
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-
-    const update = () => {
-      setSize({ width: el.clientWidth, height: el.clientHeight });
-    };
+    const update = () => setSize({ width: el.clientWidth, height: el.clientHeight });
     update();
-
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
+  // socket ইভেন্ট
+  useEffect(() => {
+    function onBoardState(list: Element[]) {
+      setElements(list);
+    }
+    function onElementAdded(el: Element) {
+      setElements((prev) => [...prev, el]);
+    }
+
+    socket.on("board-state", onBoardState);
+    socket.on("element-added", onElementAdded);
+
+    return () => {
+      socket.off("board-state", onBoardState);
+      socket.off("element-added", onElementAdded);
+    };
+  }, []);
+
   function handleMouseDown(e: Konva.KonvaEventObject<MouseEvent>) {
     const stage = e.target.getStage();
-    if (!stage) return;
-    const pos = stage.getPointerPosition();
+    const pos = stage?.getPointerPosition();
     if (!pos) return;
 
     setDrawing({
@@ -43,9 +59,7 @@ export default function Canvas() {
 
   function handleMouseMove(e: Konva.KonvaEventObject<MouseEvent>) {
     if (!drawing) return;
-    const stage = e.target.getStage();
-    if (!stage) return;
-    const pos = stage.getPointerPosition();
+    const pos = e.target.getStage()?.getPointerPosition();
     if (!pos) return;
 
     setDrawing({
@@ -60,7 +74,10 @@ export default function Canvas() {
   function handleMouseUp() {
     if (!drawing) return;
     if (drawing.width > 2 && drawing.height > 2) {
+      // নিজে যোগ করি
       setElements((prev) => [...prev, drawing]);
+      // অন্যদের পাঠাই
+      socket.emit("element-added", { boardId, element: drawing });
     }
     setDrawing(null);
   }
